@@ -1,0 +1,13 @@
+<h1>{{title}}</h1>
+<p>{{description}}</p>
+<h2>Welcome !</h2>
+<div id="chessboard">
+    {{#each rows}}
+        {{#each this}}
+            <div class="square {{this.color}}" id="{{this.id}}">
+                {{this.id}}
+            </div>
+        {{/each}}
+    {{/each}}
+</div>
+<p>Your chess platform is under development.</p>
