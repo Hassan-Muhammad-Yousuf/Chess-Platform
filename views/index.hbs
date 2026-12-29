@@ -1,13 +1,74 @@
 <h1>{{title}}</h1>
 <p>{{description}}</p>
 <h2>Welcome !</h2>
-<div id="chessboard">
-    {{#each rows}}
-        {{#each this}}
-            <div class="square {{this.color}}" id="{{this.id}}">
-                {{this.id}}
-            </div>
-        {{/each}}
-    {{/each}}
+
+<div id="container">
+    <aside class="sidebar">
+        <h2>Game Information</h2>
+        <p> Welcome to Chess Platform</p>
+
+        <div class="inner">
+            <p>Game Status: Not Started</p>
+            <p>Opponent: Computer</p>
+        </div>
+
+        <h3>Player Information</h3>
+        <label for="playerName"> Player name:</label>
+        <input
+            type="text"
+            id="playerName"
+            placeholder="Enter your name"
+        >
+
+        <p>
+            <a href="https://www.chess.com">Learn Chess</a>
+        </p>
+
+        <h3>Available Features</h3>
+        <ul>
+            <li>Play against Computer</li>
+            <li>Play against another Player</li>
+            <li>View game history</li>
+        </ul>
+        <h3>Recent Games</h3>
+        <table class="game-history">
+            <thead>
+                <tr>
+                    <th>Opponent</th>
+                    <th>Results</th>
+                    <th>Date</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>Computer</td>
+                    <td>Win</td>
+                    <td>Today</td>
+                </tr>
+                <tr>
+                    <td>Player2</td>
+                    <td>Loss</td>
+                    <td>Yesterday</td>
+                </tr>
+            </tbody>
+            <h3>HTML Formatting</h3>
+            <p><strong>Important:</strong> Protect your king.</p>
+            <p><em>Think Carefully</em> before making a move.</p>
+            <p><u>Check the Board</u> before submitting a move.</p>
+        </table>
+    </aside>
+
+    <main class="main">
+        <h2>Chessboard</h2>
+        <div id="chessboard">
+            {{#each rows}}
+                {{#each this}}
+                    <div class="square {{this.color}}" id="{{this.id}}">
+                        {{this.id}}
+                    </div>
+                {{/each}}
+            {{/each}}
+        </div>
+    </main>
 </div>
 <p>Your chess platform is under development.</p>
