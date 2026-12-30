@@ -17,6 +17,7 @@ const server = http.createServer((req, res) => {
             status: "healthy"
         }));
     }
+
     else if(req.method === "POST" && req.url === "/rpc") {
         let body = "";
 
@@ -55,6 +56,17 @@ const server = http.createServer((req, res) => {
                 }));
             }
         });
+    }
+
+    else if(req.method === "GET" && req.url === "/games/15"){
+        res.writeHead(200, {"Content-Type": "application/json"});
+        res.end(JSON.stringify({
+            gameID: 15,
+            white: "Alice",
+            black: "Bob",
+            black: "Bob",
+            status: "In Progress",
+        }));
     }
 
     else {
