@@ -6,7 +6,13 @@ const path = require("path");
 // Load the Protocol Buffers definition
 const PROTO_PATH = path.join(__dirname, "proto", "chess.proto");
 
-const packageDefinition = protoLoader.loadSync(PROTO_PATH);
+const packageDefinition = protoLoader.loadSync(PROTO_PATH, {
+    keepCase: false,
+    longs: String,
+    enums: String,
+    defaults: true,
+    oneofs: true
+});
 
 const chessProto = grpc.loadPackageDefinition(packageDefinition);
 
@@ -71,6 +77,62 @@ function unaryMinus(call, callback) {
     });
 }
 
+// AST Calculator
+function evaluateExpression(expression){
+    // Case 1: The expression is a number (leaf node)
+    if (!expression) {
+        throw new Error("Missing expression node.");
+    }
+
+    if (expression.number !== undefined){
+        return expression.number;
+    }
+
+    // Case 2: The expression is a binary operation
+    if (expression.binary){
+        const left = evaluateExpression(expression.binary.left);
+        const right = evaluateExpression(expression.binary.right);
+
+        switch (expression.binary.operator) {
+            case "ADD":
+                return left + right;
+            
+            case "SUBTRACT":
+                return left - right;
+
+            case "MULTIPLY":
+                return left * right;
+
+            case "DIVIDE":
+                if(right === 0) {
+                    throw new Error("Division by zero is not allowed.")
+                }
+                return left / right;
+            default:
+                throw new Error("Unknown Operator");
+        }
+    }
+    throw new Error("Invalid expression");
+}
+
+function calculateExpression(call, callback){
+    console.log("Received AST:", JSON.stringify(call.request, null, 2))
+    try{
+
+        const result = evaluateExpression(call.request.expression);
+        callback(null, {
+            result: result,
+            error: ""
+        });
+    }
+    catch(error){
+        callback(null,{
+            result: 0,
+            error: error.message
+        });
+    }
+}
+
 // Register the service implementation
 server.addService(chessProto.ChessEngine.service, {
     CalculateSum: calculateSum,
@@ -78,7 +140,8 @@ server.addService(chessProto.ChessEngine.service, {
     Subtract: subtract,
     Multiply: multiply,
     Divide: divide,
-    UnaryMinus: unaryMinus
+    UnaryMinus: unaryMinus,
+    CalculateExpression: calculateExpression
 });
 
 // Start listening

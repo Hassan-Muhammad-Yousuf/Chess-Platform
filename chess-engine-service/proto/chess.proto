@@ -9,6 +9,7 @@ service ChessEngine{
     rpc Divide (CalculateRequest) returns (CalculationResponse);
 
     rpc UnaryMinus (UnaryRequest) returns (CalculationResponse);
+    rpc CalculateExpression (ExpressionRequest) returns (CalculationResponse);
 }
 
 message SumRequest{
@@ -38,4 +39,21 @@ message UnaryRequest {
 message CalculationResponse {
     double result = 1;
     string error = 2;
+}
+
+message Expression {
+    oneof expression_type {
+        double number = 1;
+        BinaryExpression binary = 2;
+    }
+}
+
+message BinaryExpression {
+    string operator = 1;
+    Expression left = 2;
+    Expression right = 3;
+}
+
+message ExpressionRequest {
+    Expression expression = 1;
 }

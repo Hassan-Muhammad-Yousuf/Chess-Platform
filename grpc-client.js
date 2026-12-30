@@ -11,7 +11,13 @@ const PROTO_PATH = path.join(
     "chess.proto"
 );
 
-const packageDefinition = protoLoader.loadSync(PROTO_PATH);
+const packageDefinition = protoLoader.loadSync(PROTO_PATH, {
+    keepCase: false,
+    longs: String,
+    enums: String,
+    defaults: true,
+    oneofs: true
+});
 
 const chessProto = grpc.loadPackageDefinition(packageDefinition);
 
@@ -44,3 +50,68 @@ testCalculation("UnaryMinus", { value: 10 });
 
 // Test division by zero
 testCalculation("Divide", { a: 10, b: 0 });
+
+const expression = {
+    binary: {
+        operator: "MULTIPLY",
+
+        left: {
+            binary: {
+                operator: "ADD",
+                left: { number: 5 },
+                right: { number: 3 }
+            }
+        },
+
+        right: {
+            binary: {
+                operator: "SUBTRACT",
+                left: { number: 10 },
+                right: { number: 2 }
+            }
+        }
+    }
+};
+
+client.CalculateExpression(
+    { expression: expression },
+    (error, response) => {
+        if (error) {
+            console.error("gRPC error:", error.message);
+            return;
+        }
+
+        if (response.error) {
+            console.error("Calculation error:", response.error);
+            return;
+        }
+
+        console.log("Nested expression result:", response.result);
+    }
+);
+
+const invalidExpression = {
+    binary: {
+        operator: "ADD",
+        left: {
+            binary: {
+                operator: "DIVIDE",
+                left: { number: 10 },
+                right: { number: 0 }
+            }
+        },
+        right: { number: 5 }
+    }
+};
+
+client.CalculateExpression(
+    { expression: invalidExpression },
+    (error, response) => {
+        if (error) {
+            console.error("gRPC error:", error.message);
+            return;
+        }
+
+        console.log("Invalid expression test:", response.error);
+    }
+);
