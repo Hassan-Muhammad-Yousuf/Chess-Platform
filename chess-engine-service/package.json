@@ -1,0 +1,13 @@
+{
+  "name": "chess-engine-service",
+  "version": "1.0.0",
+  "description": "Independent Chess Engine Service",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC"
+}
