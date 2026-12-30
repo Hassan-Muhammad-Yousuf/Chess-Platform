@@ -1,5 +1,7 @@
 const grpc = require("@grpc/grpc-js");
 const protoLoader = require("@grpc/proto-loader");
+const { error } = require("console");
+const { response } = require("express");
 const path = require("path");
 
 const PROTO_PATH = path.join(
@@ -18,13 +20,27 @@ const client = new chessProto.ChessEngine(
     grpc.credentials.createInsecure()
 );
 
-client.CalculateSum(
-    {a:5,b:3},
-    (error, response) => {
+function testCalculation(operation, request) {
+    client[operation](request, (error, response) => {
         if (error) {
-            console.error("gRPC error:", error);
+            console.log(`${operation} failed:`, error.message)
             return;
         }
-        console.log("Result received from Chess Engine:", response.result);
-    }
-);
+        if (response.error) {
+            console.log(`${operation}: ${response.error}`);
+            return;
+        }
+        console.log(`${operation} result:`, response.result);
+    });
+}
+
+testCalculation("Add", { a: 10, b: 5 });
+testCalculation("Subtract", { a: 10, b: 5 });
+testCalculation("Multiply", { a: 10, b: 5 });
+testCalculation("Divide", { a: 10, b: 5 });
+
+// Test unary operation
+testCalculation("UnaryMinus", { value: 10 });
+
+// Test division by zero
+testCalculation("Divide", { a: 10, b: 0 });

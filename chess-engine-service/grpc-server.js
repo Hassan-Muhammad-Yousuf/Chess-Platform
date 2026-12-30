@@ -1,5 +1,6 @@
 const grpc = require("@grpc/grpc-js");
 const protoLoader = require("@grpc/proto-loader");
+const { error } = require("console");
 const path = require("path");
 
 // Load the Protocol Buffers definition
@@ -22,9 +23,62 @@ function calculateSum(call, callback) {
     callback(null, { result: result });
 }
 
+function add(call, callback) {
+    const{a,b} = call.request;
+    callback(null, {
+        result: a+b,
+        error: ""
+    });
+}
+
+function subtract(call, callback) {
+    const{a,b} = call.request;
+    callback(null, {
+        result: a-b,
+        error: ""
+    });
+}
+
+function multiply(call, callback) {
+    const{a,b} = call.request;
+    callback(null, {
+        result: a*b,
+        error: ""
+    });
+}
+
+function divide(call, callback) {
+    const{a,b} = call.request;
+
+    if(b===0){
+        return callback(null, {
+            result: 0,
+            error: "Division by zero is not allowed." 
+        });
+    }
+
+    callback(null, {
+        result: a/b,
+        error: ""
+    });
+}
+
+function unaryMinus(call, callback) {
+    const{value} = call.request;
+    callback(null, {
+        result: -value,
+        error: ""
+    });
+}
+
 // Register the service implementation
 server.addService(chessProto.ChessEngine.service, {
-    CalculateSum: calculateSum
+    CalculateSum: calculateSum,
+    Add: add,
+    Subtract: subtract,
+    Multiply: multiply,
+    Divide: divide,
+    UnaryMinus: unaryMinus
 });
 
 // Start listening

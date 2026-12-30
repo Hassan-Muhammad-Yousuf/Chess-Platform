@@ -2,6 +2,13 @@ syntax = "proto3";
 
 service ChessEngine{
     rpc CalculateSum (SumRequest) returns (SumResponse);
+
+    rpc Add (CalculateRequest) returns (CalculationResponse);
+    rpc Subtract (CalculateRequest) returns (CalculationResponse);
+    rpc Multiply (CalculateRequest) returns (CalculationResponse);
+    rpc Divide (CalculateRequest) returns (CalculationResponse);
+
+    rpc UnaryMinus (UnaryRequest) returns (CalculationResponse);
 }
 
 message SumRequest{
@@ -17,4 +24,18 @@ message Player{
     string name = 1;
     int32 rating = 2;
     bool isOline = 3;
+}
+
+message CalculateRequest {
+    double a = 1;
+    double b = 2;
+}
+
+message UnaryRequest {
+    double value = 1;
+}
+
+message CalculationResponse {
+    double result = 1;
+    string error = 2;
 }
