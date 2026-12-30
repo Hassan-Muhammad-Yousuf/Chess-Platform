@@ -10,6 +10,10 @@ service ChessEngine{
 
     rpc UnaryMinus (UnaryRequest) returns (CalculationResponse);
     rpc CalculateExpression (ExpressionRequest) returns (CalculationResponse);
+
+    rpc GetPossibleMoves (PossibleMoveRequest) returns (PossibleMoveResponse);
+    rpc ValidateMove (ValidateMoveRequest) returns (ValidateMoveResponse);
+    rpc MakeMove (MakeMoveRequest) returns (MakeMoveResponse);
 }
 
 message SumRequest{
@@ -56,4 +60,38 @@ message BinaryExpression {
 
 message ExpressionRequest {
     Expression expression = 1;
+}
+
+message PossibleMoveRequest {
+    string square = 1;
+    string board = 2;
+}
+
+message PossibleMoveResponse {
+    repeated string possible_moves = 1;
+}
+
+message ValidateMoveRequest {
+    string from = 1;
+    string to = 2;
+    string  board = 3;
+}
+
+message ValidateMoveResponse {
+    bool valid = 1;
+    string resulting_board = 2;
+    string game_status = 3;
+    string  error = 4;
+}
+
+message MakeMoveRequest {
+    string board = 1;
+    string color = 2;
+}
+
+message MakeMoveResponse {
+    string from = 1;
+    string to = 2;
+    string resulting_board = 3;
+    string error = 4;
 }

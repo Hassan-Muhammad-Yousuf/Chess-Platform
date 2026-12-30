@@ -116,7 +116,7 @@ function evaluateExpression(expression){
 }
 
 function calculateExpression(call, callback){
-    console.log("Received AST:", JSON.stringify(call.request, null, 2))
+    // console.log("Received AST:", JSON.stringify(call.request, null, 2))
     try{
 
         const result = evaluateExpression(call.request.expression);
@@ -133,6 +133,57 @@ function calculateExpression(call, callback){
     }
 }
 
+function getPossibleMoves(call, callback) {
+    const square = call.request.square;
+
+    // Temporary test implementation
+    let possibleMoves = [];
+
+    if (square === "E2") {
+        possibleMoves = ["E3", "E4"];
+    }
+
+    callback(null, {
+        possibleMoves: possibleMoves
+    });
+}
+
+function validateMove(call, callback) {
+    const from = call.request.from;
+    const to = call.request.to;
+    // Temporary test implementation
+    const valid = from === "E2" && to === "E4";
+
+    callback(null, {
+        valid: valid,
+        resultingBoard: valid ? "TEST_BOARD_AFTER_E2_E4" : "",
+        gameStatus: valid ? "in progress" : "",
+        error: valid ? "" : "Invalid move."
+    });
+
+}
+
+function makeMove(call, callback) {
+    const color = call.request.color;
+
+    // Temporary test implementation
+    if (color !== "white" && color !== "black") {
+        return callback(null, {
+            from: "",
+            to: "",
+            resultingBoard: "",
+            error: "Invalid color."
+        });
+    }
+
+    callback(null, {
+        from: "E2",
+        to: "E4",
+        resultingBoard: "TEST_BOARD_AFTER_E2_E4",
+        error: ""
+    });
+}
+
 // Register the service implementation
 server.addService(chessProto.ChessEngine.service, {
     CalculateSum: calculateSum,
@@ -141,7 +192,10 @@ server.addService(chessProto.ChessEngine.service, {
     Multiply: multiply,
     Divide: divide,
     UnaryMinus: unaryMinus,
-    CalculateExpression: calculateExpression
+    CalculateExpression: calculateExpression,
+    GetPossibleMoves: getPossibleMoves,
+    ValidateMove: validateMove,
+    MakeMove: makeMove,
 });
 
 // Start listening
@@ -157,3 +211,4 @@ server.bindAsync(
         console.log(`gRPC server running on port ${port}`);
     }
 );
+

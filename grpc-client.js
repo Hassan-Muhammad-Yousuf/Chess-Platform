@@ -115,3 +115,52 @@ client.CalculateExpression(
         console.log("Invalid expression test:", response.error);
     }
 );
+
+client.GetPossibleMoves(
+    {
+        square: "E2",
+        board: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
+    },
+    (error, response) => {
+        if (error) {
+            console.error("gRPC error:", error.message);
+            return;
+        }
+
+        console.log("Possible moves:", response.possibleMoves);
+    }
+);
+
+client.ValidateMove({
+        from: "E2",
+        to: "E4",
+        board: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
+    },
+    (error, response) => {
+        if (error) {
+            console.error("gRPC error:", error.message);
+            return;
+        }
+
+        console.log("Move valid:", response.valid);
+        console.log("Game status:", response.gameStatus);
+        console.log("Error:", response.error);
+    }
+);
+
+client.MakeMove(
+    {
+        board: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        color: "white"
+    },
+    (error, response) => {
+        if (error) {
+            console.error("gRPC error:", error.message);
+            return;
+        }
+
+        console.log("Selected move:", response.from, "to", response.to);
+        console.log("Resulting board:", response.resultingBoard);
+        console.log("Error:", response.error);
+    }
+);
