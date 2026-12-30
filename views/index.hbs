@@ -60,15 +60,8 @@
 
     <main class="main">
         <h2>Chessboard</h2>
-        <div id="chessboard">
-            {{#each rows}}
-                {{#each this}}
-                    <div class="square {{this.color}}" id="{{this.id}}">
-                        {{this.id}}
-                    </div>
-                {{/each}}
-            {{/each}}
-        </div>
+        <div id="chessboard"></div>
     </main>
+    <script src="/javascripts/chessboard.js"></script>
 </div>
 <p>Your chess platform is under development.</p>
