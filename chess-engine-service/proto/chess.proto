@@ -12,3 +12,9 @@ message SumRequest{
 message SumResponse {
     int32 result = 1;
 }
+
+message Player{
+    string name = 1;
+    int32 rating = 2;
+    bool isOline = 3;
+}
