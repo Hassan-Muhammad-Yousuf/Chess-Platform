@@ -61,8 +61,6 @@ async function updateGame(params) {
     }
 }
 
-
-
 async function deleteGame(params) {
     try {
         const response = await fetch("/games/1", {
@@ -80,3 +78,34 @@ async function deleteGame(params) {
     }
 }
 
+async function loadGames() {
+    try {
+        const response = await fetch("/games");
+
+        if(!response.ok) {
+            throw new Error("HTTP error: " + response.status);
+        }
+
+        const games = await response.json();
+        const container = document.getElementById("games");
+
+        container.innerHTML = "";
+
+        games.forEach(function(game) {
+            const gameElement = document.createElement("p");
+
+            gameElement.textContent = game.whitePlayer + " vs " + game.blackPlayer;
+            
+            container.appendChild(gameElement);
+        })
+
+    } catch (error) {
+        console.error("Could not load games:", error.message)
+    }
+}
+
+const loadGamesButton = document.getElementById("load-games");
+
+if(loadGamesButton) {
+    loadGamesButton.addEventListener("click", loadGames);
+}
