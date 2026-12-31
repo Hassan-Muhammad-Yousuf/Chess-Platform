@@ -119,4 +119,12 @@ router.get("/validate-test", function(req, res) {
     )
 })
 
+router.get("/ajax-test", function(req, res) {
+    res.json({
+        message: "Hello from the Express server!",
+        course: "Introduction to Web Engineering",
+        topic: "AJAX"
+    })
+})
+
 module.exports = router;
