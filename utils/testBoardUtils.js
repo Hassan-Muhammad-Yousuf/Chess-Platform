@@ -1,6 +1,9 @@
-const test = require("./boardUtils.js");
+const boardUtils = require("./boardUtils.js");
 
-const a = test.isValidSquare("e4");
-const b = test.isValidSquare("z4");
+const validSquareResult = boardUtils.isValidSquare("e4");
+const invalidSquareResult = boardUtils.isValidSquare("z4");
+const invalidLengthResult = boardUtils.isValidSquare("e44");
 
-console.log(a, b);
+console.log("Valid square:", validSquareResult);
+console.log("Invalid file:", invalidSquareResult);
+console.log("Invalid length:", invalidLengthResult);
