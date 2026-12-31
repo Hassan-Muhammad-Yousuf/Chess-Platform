@@ -205,5 +205,25 @@ router.delete("/games/:id", function(req, res){
     })
 })
 
+router.get("/possible-moves", function(req, res) {
+    const square = req.query.square;
+    const board = req.query.board;
+
+    chessClient.GetPossibleMoves(
+        {
+            square: square,
+            board: board
+        },
+        function(error, response) {
+            if (error) {
+                return res.status(503).json({
+                    error: "Chess Engine unavailable"
+                });
+            }
+            res.json(response);
+        }
+    )
+});
+
 
 module.exports = router;
