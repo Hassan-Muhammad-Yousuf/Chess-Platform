@@ -1,26 +1,7 @@
 var express = require('express');
 var router = express.Router();
 
-const grpc = require("@grpc/grpc-js");
-const protoLoader = require("@grpc/proto-loader");
-const path = require("path");
-const { error } = require('console');
-
-// Load the gRPC service definition
-const PROTO_PATH = path.join(
-    __dirname,
-    "../chess-engine-service/proto/chess.proto"
-);
-
-const packageDefinition = protoLoader.loadSync(PROTO_PATH);
-
-const chessProto = grpc.loadPackageDefinition(packageDefinition);
-
-// Create the gRPC client
-const grpcClient = new chessProto.ChessEngine(
-    "localhost:50051",
-    grpc.credentials.createInsecure()
-);
+const chessClient = require("../services/chessEngineClient");
 
 /* GET home page. */
 router.get('/', function(req, res, next) {
@@ -92,7 +73,7 @@ router.get('/rpc-test', async function(req, res) {
 });
 
 router.get("/grpc-test", function(req,res){
-    grpcClient.CalculateSum(
+    chessClient.CalculateSum(
         {a:5, b:3},
         (error, response) => {
             if (error){
