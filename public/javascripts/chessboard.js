@@ -77,3 +77,7 @@ renderChessboard(startFEN, " black");
 
 const testFEN = "3p4/8/8/8/8/8/8/8";
 console.log(parseFEN(testFEN));
+
+
+
+

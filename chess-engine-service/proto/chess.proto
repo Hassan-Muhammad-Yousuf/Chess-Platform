@@ -1,0 +1,97 @@
+syntax = "proto3";
+
+service ChessEngine{
+    rpc CalculateSum (SumRequest) returns (SumResponse);
+
+    rpc Add (CalculateRequest) returns (CalculationResponse);
+    rpc Subtract (CalculateRequest) returns (CalculationResponse);
+    rpc Multiply (CalculateRequest) returns (CalculationResponse);
+    rpc Divide (CalculateRequest) returns (CalculationResponse);
+
+    rpc UnaryMinus (UnaryRequest) returns (CalculationResponse);
+    rpc CalculateExpression (ExpressionRequest) returns (CalculationResponse);
+
+    rpc GetPossibleMoves (PossibleMoveRequest) returns (PossibleMoveResponse);
+    rpc ValidateMove (ValidateMoveRequest) returns (ValidateMoveResponse);
+    rpc MakeMove (MakeMoveRequest) returns (MakeMoveResponse);
+}
+
+message SumRequest{
+    int32 a = 1;
+    int32 b = 2;
+}
+
+message SumResponse {
+    int32 result = 1;
+}
+
+message Player{
+    string name = 1;
+    int32 rating = 2;
+    bool isOline = 3;
+}
+
+message CalculateRequest {
+    double a = 1;
+    double b = 2;
+}
+
+message UnaryRequest {
+    double value = 1;
+}
+
+message CalculationResponse {
+    double result = 1;
+    string error = 2;
+}
+
+message Expression {
+    oneof expression_type {
+        double number = 1;
+        BinaryExpression binary = 2;
+    }
+}
+
+message BinaryExpression {
+    string operator = 1;
+    Expression left = 2;
+    Expression right = 3;
+}
+
+message ExpressionRequest {
+    Expression expression = 1;
+}
+
+message PossibleMoveRequest {
+    string square = 1;
+    string board = 2;
+}
+
+message PossibleMoveResponse {
+    repeated string possible_moves = 1;
+}
+
+message ValidateMoveRequest {
+    string from = 1;
+    string to = 2;
+    string  board = 3;
+}
+
+message ValidateMoveResponse {
+    bool valid = 1;
+    string resulting_board = 2;
+    string game_status = 3;
+    string  error = 4;
+}
+
+message MakeMoveRequest {
+    string board = 1;
+    string color = 2;
+}
+
+message MakeMoveResponse {
+    string from = 1;
+    string to = 2;
+    string resulting_board = 3;
+    string error = 4;
+}
