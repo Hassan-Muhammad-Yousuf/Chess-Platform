@@ -92,4 +92,31 @@ router.get("/grpc-test", function(req,res){
     );
 })
 
+router.get("/validate-test", function(req, res) {
+    chessClient.ValidateMove(
+        {
+            from: "E2",
+            to: "E5",
+            board: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
+        },
+        (error, response) => {
+            if (error) {
+                return res.status(503).json({
+                    error: "Chess Engine is unavailable",
+                    details: error.message
+                });
+            }
+            if(!response.valid){
+                return res.status(400).json({
+                    error: response.error || "Invalid chess move"
+                });
+            }
+            res.status(200).json({
+                message: "Move is valid",
+                resultingBoard: response.resultingBoard
+            });
+        }
+    )
+})
+
 module.exports = router;
