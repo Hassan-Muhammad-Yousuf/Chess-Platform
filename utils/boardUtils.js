@@ -10,5 +10,5 @@ function isValidSquare(square) {
 }
 
 module.exports = {
-    isValidSquare
+    isValidSquare,
 };

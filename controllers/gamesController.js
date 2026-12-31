@@ -9,9 +9,9 @@ function getGameById(req, res) {
     const gameId = Number(req.params.id);
     const game = gameService.getGameById(gameId);
 
-    if(!game){
+    if (!game) {
         return res.status(404).json({
-            error: "Game not Found"
+            error: "Game not Found",
         });
     }
     res.json(game);
@@ -32,24 +32,24 @@ function updateGame(req, res) {
         req.body.whitePlayer,
         req.body.blackPlayer,
     );
-    if(!updateGame){
+    if (!updateGame) {
         return res.status(404).json({
-            error: "Game not found"
-        })
+            error: "Game not found",
+        });
     }
-    res.json(updatedGame)
+    res.json(updatedGame);
 }
 
-function deleteGame(req, res){
+function deleteGame(req, res) {
     const gameId = Number(req.params.id);
     const deleted = gameService.deleteGame(gameId);
 
-    if(!deleted) {
+    if (!deleted) {
         return res.status(404).json({
-            error: "Game not found"
-        })
+            error: "Game not found",
+        });
     }
-    res.json({message: "game deleted successfully"})
+    res.json({ message: "game deleted successfully" });
 }
 
 module.exports = {
@@ -57,5 +57,5 @@ module.exports = {
     getGameById,
     createGame,
     updateGame,
-    deleteGame
+    deleteGame,
 };

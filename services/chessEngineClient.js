@@ -7,7 +7,7 @@ const PROTO_PATH = path.join(
     "..",
     "chess-engine-service",
     "proto",
-    "chess.proto"
+    "chess.proto",
 );
 
 const packageDefinition = protoLoader.loadSync(PROTO_PATH);
@@ -15,7 +15,7 @@ const chessProto = grpc.loadPackageDefinition(packageDefinition);
 
 const chessClient = new chessProto.ChessEngine(
     "localhost:50051",
-    grpc.credentials.createInsecure()
+    grpc.credentials.createInsecure(),
 );
 
 module.exports = chessClient;

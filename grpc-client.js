@@ -8,7 +8,7 @@ const PROTO_PATH = path.join(
     __dirname,
     "chess-engine-service",
     "proto",
-    "chess.proto"
+    "chess.proto",
 );
 
 const packageDefinition = protoLoader.loadSync(PROTO_PATH, {
@@ -16,20 +16,20 @@ const packageDefinition = protoLoader.loadSync(PROTO_PATH, {
     longs: String,
     enums: String,
     defaults: true,
-    oneofs: true
+    oneofs: true,
 });
 
 const chessProto = grpc.loadPackageDefinition(packageDefinition);
 
 const client = new chessProto.ChessEngine(
     "localhost:50051",
-    grpc.credentials.createInsecure()
+    grpc.credentials.createInsecure(),
 );
 
 function testCalculation(operation, request) {
     client[operation](request, (error, response) => {
         if (error) {
-            console.log(`${operation} failed:`, error.message)
+            console.log(`${operation} failed:`, error.message);
             return;
         }
         if (response.error) {
@@ -59,36 +59,33 @@ const expression = {
             binary: {
                 operator: "ADD",
                 left: { number: 5 },
-                right: { number: 3 }
-            }
+                right: { number: 3 },
+            },
         },
 
         right: {
             binary: {
                 operator: "SUBTRACT",
                 left: { number: 10 },
-                right: { number: 2 }
-            }
-        }
-    }
+                right: { number: 2 },
+            },
+        },
+    },
 };
 
-client.CalculateExpression(
-    { expression: expression },
-    (error, response) => {
-        if (error) {
-            console.error("gRPC error:", error.message);
-            return;
-        }
-
-        if (response.error) {
-            console.error("Calculation error:", response.error);
-            return;
-        }
-
-        console.log("Nested expression result:", response.result);
+client.CalculateExpression({ expression: expression }, (error, response) => {
+    if (error) {
+        console.error("gRPC error:", error.message);
+        return;
     }
-);
+
+    if (response.error) {
+        console.error("Calculation error:", response.error);
+        return;
+    }
+
+    console.log("Nested expression result:", response.result);
+});
 
 const invalidExpression = {
     binary: {
@@ -97,11 +94,11 @@ const invalidExpression = {
             binary: {
                 operator: "DIVIDE",
                 left: { number: 10 },
-                right: { number: 0 }
-            }
+                right: { number: 0 },
+            },
         },
-        right: { number: 5 }
-    }
+        right: { number: 5 },
+    },
 };
 
 client.CalculateExpression(
@@ -113,13 +110,13 @@ client.CalculateExpression(
         }
 
         console.log("Invalid expression test:", response.error);
-    }
+    },
 );
 
 client.GetPossibleMoves(
     {
         square: "E2",
-        board: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
+        board: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
     },
     (error, response) => {
         if (error) {
@@ -128,13 +125,14 @@ client.GetPossibleMoves(
         }
 
         console.log("Possible moves:", response.possibleMoves);
-    }
+    },
 );
 
-client.ValidateMove({
+client.ValidateMove(
+    {
         from: "E2",
         to: "E4",
-        board: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
+        board: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
     },
     (error, response) => {
         if (error) {
@@ -145,13 +143,13 @@ client.ValidateMove({
         console.log("Move valid:", response.valid);
         console.log("Game status:", response.gameStatus);
         console.log("Error:", response.error);
-    }
+    },
 );
 
 client.MakeMove(
     {
         board: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
-        color: "white"
+        color: "white",
     },
     (error, response) => {
         if (error) {
@@ -162,5 +160,5 @@ client.MakeMove(
         console.log("Selected move:", response.from, "to", response.to);
         console.log("Resulting board:", response.resultingBoard);
         console.log("Error:", response.error);
-    }
+    },
 );

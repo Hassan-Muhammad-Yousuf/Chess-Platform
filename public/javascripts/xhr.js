@@ -2,7 +2,7 @@ const xhr = new XMLHttpRequest();
 
 xhr.open("GET", "/ajax-test", true);
 
-xhr.onload = function() {
+xhr.onload = function () {
     // console.log("XHR status:", xhr.status);
 
     if (xhr.status >= 200 && xhr.status < 300) {
@@ -14,7 +14,7 @@ xhr.onload = function() {
     }
 };
 
-xhr.onerror = function() {
+xhr.onerror = function () {
     console.error("Network error");
 };
 

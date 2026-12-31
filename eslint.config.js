@@ -9,13 +9,13 @@ module.exports = [
             sourceType: "commonjs",
             globals: {
                 ...globals.node,
-                ...globals.browser
-            }
+                ...globals.browser,
+            },
         },
         rules: {
             "no-unused-vars": "warn",
             "no-undef": "error",
-            "no-console": "off"
-        }
-    }
+            "no-console": "off",
+        },
+    },
 ];

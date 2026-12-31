@@ -11,7 +11,7 @@ const packageDefinition = protoLoader.loadSync(PROTO_PATH, {
     longs: String,
     enums: String,
     defaults: true,
-    oneofs: true
+    oneofs: true,
 });
 
 const chessProto = grpc.loadPackageDefinition(packageDefinition);
@@ -30,73 +30,73 @@ function calculateSum(call, callback) {
 }
 
 function add(call, callback) {
-    const{a,b} = call.request;
+    const { a, b } = call.request;
     callback(null, {
-        result: a+b,
-        error: ""
+        result: a + b,
+        error: "",
     });
 }
 
 function subtract(call, callback) {
-    const{a,b} = call.request;
+    const { a, b } = call.request;
     callback(null, {
-        result: a-b,
-        error: ""
+        result: a - b,
+        error: "",
     });
 }
 
 function multiply(call, callback) {
-    const{a,b} = call.request;
+    const { a, b } = call.request;
     callback(null, {
-        result: a*b,
-        error: ""
+        result: a * b,
+        error: "",
     });
 }
 
 function divide(call, callback) {
-    const{a,b} = call.request;
+    const { a, b } = call.request;
 
-    if(b===0){
+    if (b === 0) {
         return callback(null, {
             result: 0,
-            error: "Division by zero is not allowed." 
+            error: "Division by zero is not allowed.",
         });
     }
 
     callback(null, {
-        result: a/b,
-        error: ""
+        result: a / b,
+        error: "",
     });
 }
 
 function unaryMinus(call, callback) {
-    const{value} = call.request;
+    const { value } = call.request;
     callback(null, {
         result: -value,
-        error: ""
+        error: "",
     });
 }
 
 // AST Calculator
-function evaluateExpression(expression){
+function evaluateExpression(expression) {
     // Case 1: The expression is a number (leaf node)
     if (!expression) {
         throw new Error("Missing expression node.");
     }
 
-    if (expression.number !== undefined){
+    if (expression.number !== undefined) {
         return expression.number;
     }
 
     // Case 2: The expression is a binary operation
-    if (expression.binary){
+    if (expression.binary) {
         const left = evaluateExpression(expression.binary.left);
         const right = evaluateExpression(expression.binary.right);
 
         switch (expression.binary.operator) {
             case "ADD":
                 return left + right;
-            
+
             case "SUBTRACT":
                 return left - right;
 
@@ -104,8 +104,8 @@ function evaluateExpression(expression){
                 return left * right;
 
             case "DIVIDE":
-                if(right === 0) {
-                    throw new Error("Division by zero is not allowed.")
+                if (right === 0) {
+                    throw new Error("Division by zero is not allowed.");
                 }
                 return left / right;
             default:
@@ -115,20 +115,18 @@ function evaluateExpression(expression){
     throw new Error("Invalid expression");
 }
 
-function calculateExpression(call, callback){
+function calculateExpression(call, callback) {
     // console.log("Received AST:", JSON.stringify(call.request, null, 2))
-    try{
-
+    try {
         const result = evaluateExpression(call.request.expression);
         callback(null, {
             result: result,
-            error: ""
+            error: "",
         });
-    }
-    catch(error){
-        callback(null,{
+    } catch (error) {
+        callback(null, {
             result: 0,
-            error: error.message
+            error: error.message,
         });
     }
 }
@@ -144,7 +142,7 @@ function getPossibleMoves(call, callback) {
     }
 
     callback(null, {
-        possibleMoves: possibleMoves
+        possibleMoves: possibleMoves,
     });
 }
 
@@ -158,9 +156,8 @@ function validateMove(call, callback) {
         valid: valid,
         resultingBoard: valid ? "TEST_BOARD_AFTER_E2_E4" : "",
         gameStatus: valid ? "in progress" : "",
-        error: valid ? "" : "Invalid move."
+        error: valid ? "" : "Invalid move.",
     });
-
 }
 
 function makeMove(call, callback) {
@@ -172,7 +169,7 @@ function makeMove(call, callback) {
             from: "",
             to: "",
             resultingBoard: "",
-            error: "Invalid color."
+            error: "Invalid color.",
         });
     }
 
@@ -180,7 +177,7 @@ function makeMove(call, callback) {
         from: "E2",
         to: "E4",
         resultingBoard: "TEST_BOARD_AFTER_E2_E4",
-        error: ""
+        error: "",
     });
 }
 
@@ -209,6 +206,5 @@ server.bindAsync(
         }
 
         console.log(`gRPC server running on port ${port}`);
-    }
+    },
 );
-
