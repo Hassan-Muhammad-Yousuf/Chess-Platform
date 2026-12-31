@@ -79,7 +79,10 @@ async function deleteGame(params) {
 }
 
 async function loadGames() {
+    const container = document.getElementById("games");
     try {
+        container.textContent = "Loading games...";
+
         const response = await fetch("/games");
 
         if(!response.ok) {
@@ -87,7 +90,6 @@ async function loadGames() {
         }
 
         const games = await response.json();
-        const container = document.getElementById("games");
 
         container.innerHTML = "";
 
@@ -100,7 +102,9 @@ async function loadGames() {
         })
 
     } catch (error) {
-        console.error("Could not load games:", error.message)
+        container.textContent = "Could not load games:" + error.message;
+        container.error("AJAX error", error);
+
     }
 }
 
