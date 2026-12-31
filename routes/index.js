@@ -139,11 +139,26 @@ router.get("/games", function(req, res){
     res.json(games)
 })
 
+router.get("/games/:id", function(req, res) {
+    const gameId = Number(req.params.id);
+
+    const game = games.find(function(game) {
+        return game.id === gameId;
+    })
+
+    if(!game) {
+        return res.status(404).json({
+            error: "Game not found"
+        })
+    }
+    res.json(game);
+})
+
 router.post("/games", function(req, res){
     const newGame = {
         id: games.length+1,
         whitePlayer: req.body.whitePlayer,
-        blackPlayer: req.body.blackPlayerPlayer
+        blackPlayer: req.body.blackPlayer
     };
 
     games.push(newGame);
