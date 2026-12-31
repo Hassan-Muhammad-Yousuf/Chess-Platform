@@ -1,5 +1,5 @@
 function sum(start, end){
-    result = 0 
+    let result = 0 
     for(let i = start ; i<=end; i++){
         result= result + i
     }
