@@ -1,7 +1,21 @@
+<h1>Chess Platform — Multiplayer</h1>
 
-<h1>WebSocket Test</h1>
+<p id="connectionStatus">Connecting to server...</p>
+<p id="playerStatus">Waiting for game assignment...</p>
+<p id="gameStatus">Waiting for game state...</p>
 
-<p>Enter a message and send it to other connected clients in the same game.</p>
+<h2>Chessboard</h2>
+
+<div id="chessboard"></div>
+
+<p id="moveError" role="alert"></p>
+
+<h2>Move History</h2>
+<ol id="moveHistory"></ol>
+
+<h2>Game Chat</h2>
+
+<p>Send messages to other connected players.</p>
 
 <input
     type="text"
@@ -11,7 +25,7 @@
 
 <button id="sendButton">Send</button>
 
-<h2>Received messages</h2>
+<h3>Received Messages</h3>
 <ul id="messages"></ul>
 
 <script src="/javascripts/websocket-client.js"></script>
