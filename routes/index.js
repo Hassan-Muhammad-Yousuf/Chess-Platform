@@ -2,7 +2,9 @@ var express = require("express");
 var router = express.Router();
 
 const chessClient = require("../services/chessEngineClient");
-const crypto = require('crypto')
+const crypto = require("crypto");
+const sessionStore = require("../sessions/sessionStore");
+const withGameState = require("../sessions/withGameState");
 
 /* GET home page. */
 router.get("/", function (req, res, next) {
@@ -147,19 +149,53 @@ router.get("/possible-moves", function (req, res) {
 router.get("/session-test", function (req, res) {
     let sessionId = req.cookies.sessionId;
 
-    if(!sessionId){
-        sessionId = crypto.randomUUID()
+    if (!sessionId) {
+        sessionId = crypto.randomUUID();
 
         res.cookie("sessionId", sessionId, {
             httpOnly: true,
             sameSite: "lax",
             maxAge: 60 * 60 * 1000,
-        })
+        });
     }
     res.json({
         message: "session identified",
-        sessionId: sessionId
-    })
-})
+        sessionId: sessionId,
+    });
+});
+
+router.get("/create-session", function (req, res) {
+    const sessionId = sessionStore.createSession({
+        gameId: 12,
+        currentPlayer: "white",
+        status: "active",
+    });
+
+    res.cookie("sessionId", sessionId, {
+        httpOnly: true,
+        sameSite: "lax",
+        maxAge: 60 * 60 * 1000,
+    });
+
+    res.json({
+        message: "Chess session created",
+    });
+});
+
+router.get("/game-state", function (req, res) {
+    const result = withGameState(req, function (gameState) {
+        return {
+            gameId: gameState.gameId,
+            currentPlayer: gameState.currentPlayer,
+            status: gameState.status,
+        };
+    });
+
+    if (result.error) {
+        return res.status(401).json(result);
+    }
+
+    res.json(result);
+});
 
 module.exports = router;
