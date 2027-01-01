@@ -9,5 +9,8 @@
     },
     "keywords": [],
     "author": "",
-    "license": "ISC"
+    "license": "ISC",
+    "dependencies": {
+        "chess.js": "^1.4.0"
+    }
 }

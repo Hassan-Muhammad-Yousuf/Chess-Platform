@@ -1,7 +1,7 @@
 const grpc = require("@grpc/grpc-js");
 const protoLoader = require("@grpc/proto-loader");
-const { error } = require("console");
 const path = require("path");
+const { Chess } = require("chess.js");
 
 // Load the Protocol Buffers definition
 const PROTO_PATH = path.join(__dirname, "proto", "chess.proto");
@@ -131,54 +131,200 @@ function calculateExpression(call, callback) {
     }
 }
 
+
+
 function getPossibleMoves(call, callback) {
-    const square = call.request.square;
+    const { square, board } = call.request;
 
-    // Temporary test implementation
-    let possibleMoves = [];
-
-    if (square === "E2") {
-        possibleMoves = ["E3", "E4"];
-    }
-
-    callback(null, {
-        possibleMoves: possibleMoves,
-    });
-}
-
-function validateMove(call, callback) {
-    const from = call.request.from;
-    const to = call.request.to;
-    // Temporary test implementation
-    const valid = from === "E2" && to === "E4";
-
-    callback(null, {
-        valid: valid,
-        resultingBoard: valid ? "TEST_BOARD_AFTER_E2_E4" : "",
-        gameStatus: valid ? "in progress" : "",
-        error: valid ? "" : "Invalid move.",
-    });
-}
-
-function makeMove(call, callback) {
-    const color = call.request.color;
-
-    // Temporary test implementation
-    if (color !== "white" && color !== "black") {
-        return callback(null, {
-            from: "",
-            to: "",
-            resultingBoard: "",
-            error: "Invalid color.",
+    if (!square || !/^[a-h][1-8]$/i.test(square)) {
+        return callback({
+            code: grpc.status.INVALID_ARGUMENT,
+            message: "Invalid chess square. Use a1 through h8.",
         });
     }
 
-    callback(null, {
-        from: "E2",
-        to: "E4",
-        resultingBoard: "TEST_BOARD_AFTER_E2_E4",
-        error: "",
-    });
+    if (!board) {
+        return callback({
+            code: grpc.status.INVALID_ARGUMENT,
+            message: "A chess board position (FEN) is required.",
+        });
+    }
+
+    try {
+        const chess = new Chess(board);
+
+        const moves = chess.moves({
+            square: square.toLowerCase(),
+            verbose: true,
+        });
+
+        const possibleMoves = [
+            ...new Set(moves.map(move => move.to.toUpperCase())),
+        ];
+
+        callback(null, {
+            possibleMoves: possibleMoves,
+        });
+    } catch (error) {
+        callback({
+            code: grpc.status.INVALID_ARGUMENT,
+            message: error.message,
+        });
+    }
+}
+
+
+function validateMove(call, callback) {
+    const { from, to, board, promotion } = call.request;
+
+    if (!from || !/^[a-h][1-8]$/i.test(from)) {
+        return callback({
+            code: grpc.status.INVALID_ARGUMENT,
+            message: "Invalid starting square.",
+        });
+    }
+
+    if (!to || !/^[a-h][1-8]$/i.test(to)) {
+        return callback({
+            code: grpc.status.INVALID_ARGUMENT,
+            message: "Invalid destination square.",
+        });
+    }
+
+    if (!board) {
+        return callback({
+            code: grpc.status.INVALID_ARGUMENT,
+            message: "A chess board position (FEN) is required.",
+        });
+    }
+
+    try {
+        const chess = new Chess(board);
+
+        const moveOptions = {
+            from: from.toLowerCase(),
+            to: to.toLowerCase(),
+        };
+
+        if (promotion) {
+            const piece = promotion.toLowerCase();
+
+            if (!["q", "r", "b", "n"].includes(piece)) {
+                return callback(null, {
+                    valid: false,
+                    resultingBoard: "",
+                    gameStatus: "",
+                    error: "Invalid promotion piece. Use q, r, b, or n.",
+                });
+            }
+
+            moveOptions.promotion = piece;
+        }
+
+        const move = chess.move(moveOptions);
+
+        if (!move) {
+            return callback(null, {
+                valid: false,
+                resultingBoard: "",
+                gameStatus: "",
+                error: "Invalid chess move.",
+            });
+        }
+
+        let gameStatus = "in progress";
+
+        if (chess.isCheckmate()) {
+            gameStatus = "checkmate";
+        } else if (chess.isStalemate()) {
+            gameStatus = "stalemate";
+        } else if (chess.isDraw()) {
+            gameStatus = "draw";
+        } else if (chess.isCheck()) {
+            gameStatus = "check";
+        }
+
+        callback(null, {
+            valid: true,
+            resultingBoard: chess.fen(),
+            gameStatus: gameStatus,
+            error: "",
+        });
+    } catch (error) {
+        callback(null, {
+            valid: false,
+            resultingBoard: "",
+            gameStatus: "",
+            error: error.message,
+        });
+    }
+}
+
+
+function makeMove(call, callback) {
+    const { board, color } = call.request;
+
+    if (!board) {
+        return callback({
+            code: grpc.status.INVALID_ARGUMENT,
+            message: "A chess board position (FEN) is required.",
+        });
+    }
+
+    if (color !== "white" && color !== "black") {
+        return callback({
+            code: grpc.status.INVALID_ARGUMENT,
+            message: "Color must be white or black.",
+        });
+    }
+
+    try {
+        const chess = new Chess(board);
+
+        const expectedTurn = color === "white" ? "w" : "b";
+
+        if (chess.turn() !== expectedTurn) {
+            return callback(null, {
+                from: "",
+                to: "",
+                resultingBoard: "",
+                error: "It is not this player's turn.",
+            });
+        }
+
+        const moves = chess.moves({ verbose: true });
+
+        if (moves.length === 0) {
+            return callback(null, {
+                from: "",
+                to: "",
+                resultingBoard: "",
+                error: "No legal moves available.",
+            });
+        }
+
+        const selectedMove = moves[
+            Math.floor(Math.random() * moves.length)
+        ];
+
+        const move = chess.move({
+            from: selectedMove.from,
+            to: selectedMove.to,
+            promotion: "q",
+        });
+
+        callback(null, {
+            from: move.from.toUpperCase(),
+            to: move.to.toUpperCase(),
+            resultingBoard: chess.fen(),
+            error: "",
+        });
+    } catch (error) {
+        return callback({
+            code: grpc.status.INVALID_ARGUMENT,
+            message: error.message,
+        });
+    }
 }
 
 // Register the service implementation

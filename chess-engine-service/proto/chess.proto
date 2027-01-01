@@ -74,7 +74,8 @@ message PossibleMoveResponse {
 message ValidateMoveRequest {
     string from = 1;
     string to = 2;
-    string  board = 3;
+    string board = 3;
+    string promotion = 4;
 }
 
 message ValidateMoveResponse {
