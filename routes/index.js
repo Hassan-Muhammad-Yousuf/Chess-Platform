@@ -206,4 +206,8 @@ router.get("/polling-test", function (req, res) {
     })
 })
 
+router.get("/websocket-test", function (req, res) {
+    res.render("websocket-test")
+})
+
 module.exports = router;
