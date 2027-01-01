@@ -1,5 +1,5 @@
 
-const socket = new WebSocket("ws://localhost:3001");
+const socket = new WebSocket("ws://localhost:3000");
 
 const messageInput = document.getElementById("messageInput");
 const sendButton = document.getElementById("sendButton");
