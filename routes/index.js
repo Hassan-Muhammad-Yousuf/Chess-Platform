@@ -5,6 +5,7 @@ const chessClient = require("../services/chessEngineClient");
 const crypto = require("crypto");
 const sessionStore = require("../sessions/sessionStore");
 const withGameState = require("../sessions/withGameState");
+const { timeStamp } = require("console");
 
 /* GET home page. */
 router.get("/", function (req, res, next) {
@@ -197,5 +198,12 @@ router.get("/game-state", function (req, res) {
 
     res.json(result);
 });
+
+router.get("/polling-test", function (req, res) {
+    res.json({
+        message: "Polling request received",
+        timestamp: new Date().toISOString()
+    })
+})
 
 module.exports = router;
