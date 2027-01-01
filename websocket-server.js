@@ -7,12 +7,21 @@ const wss = new WebSocket.Server({
 wss.on("connection", function (socket) {
     console.log("Client connected")
 
-    socket.send("Welcome to chess platform!")
+    socket.send(JSON.stringify({
+        type: "Welcome",
+        message: "Welcome to Chess Platform!"
+    }))
 
     socket.on("message", function (message) {
-        console.log("Received:", message.toString())
+        const data = JSON.parse(message.toString())
+        
+        console.log("Received:", data)
 
-        socket.send("Server received" + message)
+        socket.send(JSON.stringify({
+            type: "confirmation",
+            message: "Your message was received ",
+            receivedData: data
+        }))
     })
 
     socket.on("Close", function () {
