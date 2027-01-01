@@ -2,6 +2,7 @@ var express = require("express");
 var router = express.Router();
 
 const chessClient = require("../services/chessEngineClient");
+const crypto = require('crypto')
 
 /* GET home page. */
 router.get("/", function (req, res, next) {
@@ -142,5 +143,23 @@ router.get("/possible-moves", function (req, res) {
         },
     );
 });
+
+router.get("/session-test", function (req, res) {
+    let sessionId = req.cookies.sessionId;
+
+    if(!sessionId){
+        sessionId = crypto.randomUUID()
+
+        res.cookie("sessionId", sessionId, {
+            httpOnly: true,
+            sameSite: "lax",
+            maxAge: 60 * 60 * 1000,
+        })
+    }
+    res.json({
+        message: "session identified",
+        sessionId: sessionId
+    })
+})
 
 module.exports = router;
