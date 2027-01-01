@@ -1,6 +1,7 @@
 
 const WebSocket = require("ws");
 const gameService = require("./services/gameServices");
+const chessClient = require("./services/chessEngineClient");
 
 function initializeWebSocket(server) {
     const wss = new WebSocket.Server({ server });
@@ -14,6 +15,7 @@ function initializeWebSocket(server) {
 
         socket.clientId = clientId;
         socket.gameId = null;
+        socket.playerColor = null;
 
         console.log("WebSocket client connected:", clientId);
 
@@ -59,16 +61,45 @@ function initializeWebSocket(server) {
                     }
                 }
 
+                socket.playerColor = null;
+
                 if (!gameRooms.has(gameId)) {
                     gameRooms.set(gameId, new Set());
                 }
 
-                gameRooms.get(gameId).add(socket);
+                const room = gameRooms.get(gameId);
+
+                const occupiedColors = new Set(
+                    Array.from(room)
+                        .map(function (client) {
+                            return client.playerColor;
+                        })
+                        .filter(Boolean),
+                );
+
+                const requestedColor =
+                    data.color === "white" || data.color === "black"
+                        ? data.color
+                        : null;
+
+                let assignedColor = null;
+
+                if (requestedColor && !occupiedColors.has(requestedColor)) {
+                    assignedColor = requestedColor;
+                } else if (!occupiedColors.has("white")) {
+                    assignedColor = "white";
+                } else if (!occupiedColors.has("black")) {
+                    assignedColor = "black";
+                }
+
+                socket.playerColor = assignedColor;
+                room.add(socket);
                 socket.gameId = gameId;
 
                 socket.send(JSON.stringify({
                     type: "joined",
                     gameId: gameId,
+                    playerColor: socket.playerColor,
                     game: game,
                 }));
 
@@ -101,9 +132,115 @@ function initializeWebSocket(server) {
             }
 
             if (data.type === "move") {
+                const room = gameRooms.get(socket.gameId);
+                const game = gameService.getGameById(socket.gameId);
+
+                if (!room || !game) {
+                    socket.send(JSON.stringify({
+                        type: "error",
+                        message: "Join an existing game before making a move.",
+                    }));
+                    return;
+                }
+
+                if (!socket.playerColor) {
+                    socket.send(JSON.stringify({
+                        type: "error",
+                        message: "Spectators cannot make moves.",
+                    }));
+                    return;
+                }
+
+                if (socket.playerColor !== game.currentPlayer) {
+                    socket.send(JSON.stringify({
+                        type: "error",
+                        message: "It is " + game.currentPlayer + "'s turn.",
+                    }));
+                    return;
+                }
+
+                if (!data.from || !data.to) {
+                    socket.send(JSON.stringify({
+                        type: "error",
+                        message: "Starting and destination squares are required.",
+                    }));
+                    return;
+                }
+
+                if (game.status === "checkmate" || game.status === "stalemate" || game.status === "draw") {
+                    socket.send(JSON.stringify({
+                        type: "error",
+                        message: "This game has already ended.",
+                    }));
+                    return;
+                }
+
+                chessClient.ValidateMove({
+                    from: data.from,
+                    to: data.to,
+                    board: game.board,
+                    promotion: data.promotion || "",
+                }, function (error, response) {
+                    if (error) {
+                        socket.send(JSON.stringify({
+                            type: "error",
+                            message: "Chess engine is unavailable or the request is invalid.",
+                        }));
+                        return;
+                    }
+
+                    if (!response.valid) {
+                        socket.send(JSON.stringify({
+                            type: "error",
+                            message: response.error || "Illegal chess move.",
+                        }));
+                        return;
+                    }
+
+                    const movingPlayer = game.currentPlayer;
+
+                    game.board = response.resultingBoard;
+                    game.currentPlayer = movingPlayer === "white" ? "black" : "white";
+                    game.status = response.gameStatus;
+                    game.moveHistory.push({
+                        from: data.from.toUpperCase(),
+                        to: data.to.toUpperCase(),
+                        promotion: data.promotion || null,
+                        player: movingPlayer,
+                    });
+
+                    room.forEach(function (client) {
+                        if (client.readyState === WebSocket.OPEN) {
+                            client.send(JSON.stringify({
+                                type: "move",
+                                gameId: socket.gameId,
+                                from: data.from.toUpperCase(),
+                                to: data.to.toUpperCase(),
+                                promotion: data.promotion || null,
+                                board: game.board,
+                                currentPlayer: game.currentPlayer,
+                                status: game.status,
+                                moveHistory: game.moveHistory,
+                            }));
+                        }
+                    });
+                });
+
+                return;
+            }
+
+            if (!socket.playerColor) {
                 socket.send(JSON.stringify({
                     type: "error",
-                    message: "Move validation is not implemented yet",
+                    message: "Spectators cannot make moves.",
+                }));
+                return;
+            }
+
+            if (socket.playerColor !== game.currentPlayer) {
+                socket.send(JSON.stringify({
+                    type: "error",
+                    message: "It is " + game.currentPlayer + "'s turn.",
                 }));
                 return;
             }
