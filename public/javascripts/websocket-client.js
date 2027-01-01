@@ -1,4 +1,9 @@
+
 const socket = new WebSocket("ws://localhost:3001");
+
+const messageInput = document.getElementById("messageInput");
+const sendButton = document.getElementById("sendButton");
+const messagesList = document.getElementById("messages");
 
 // Connection established
 socket.addEventListener("open", function () {
@@ -15,6 +20,7 @@ socket.addEventListener("message", function (event) {
     const message = JSON.parse(event.data);
 
     console.log("Received message:", message);
+    displayMessage(message);
 });
 
 // Handle errors
@@ -34,4 +40,27 @@ function sendMessage(data) {
     } else {
         console.log("Cannot send: WebSocket is not open");
     }
+}
+
+// Send button
+sendButton.addEventListener("click", function () {
+    const message = messageInput.value.trim();
+
+    if (message === "") {
+        return;
+    }
+
+    sendMessage({
+        type: "chat",
+        message: message,
+    });
+
+    messageInput.value = "";
+});
+
+// Display received messages
+function displayMessage(data) {
+    const item = document.createElement("li");
+    item.textContent = JSON.stringify(data);
+    messagesList.appendChild(item);
 }

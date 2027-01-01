@@ -25,13 +25,17 @@ wss.on("connection", function (socket) {
 
         console.log("Message from client", clientId, ":", data);
 
-        socket.send(
-            JSON.stringify({
-                type: "confirmation",
-                message: "Message received",
-                clientId: clientId,
-            }),
-        );
+        wss.clients.forEach(function(client){
+            if (client.readyState === WebSocket.OPEN) {
+                client.send(
+                    JSON.stringify({
+                        type: "broadcast",
+                        message: "A client sent a message",
+                        clientId: clientId,
+                    })
+                )
+            }
+        })
     });
 
     socket.on("close", function () {
