@@ -1,4 +1,4 @@
-
+const crypto = require("crypto");
 const WebSocket = require("ws");
 const gameService = require("./services/gameServices");
 const chessClient = require("./services/chessEngineClient");
@@ -10,6 +10,17 @@ function initializeWebSocket(server) {
     const gameRooms = new Map();
 
     const gameMoveQueues = new Map();
+
+    const playerReservations = new Map();
+    const RECONNECT_TIMEOUT = 60 * 1000;
+
+    function getGameReservations(gameId) {
+        if (!playerReservations.has(gameId)) {
+            playerReservations.set(gameId, new Map());
+        }
+
+        return playerReservations.get(gameId);
+    }
 
     function enqueueGameMove(gameId, moveHandler) {
         const previousMove =
@@ -70,59 +81,94 @@ function initializeWebSocket(server) {
                     return;
                 }
 
+                // Leave the previous game if necessary.
                 if (socket.gameId !== null) {
                     const previousRoom = gameRooms.get(socket.gameId);
 
                     if (previousRoom) {
                         previousRoom.delete(socket);
+                    }
 
-                        if (previousRoom.size === 0) {
-                            gameRooms.delete(socket.gameId);
+                    const previousReservations =
+                        getGameReservations(socket.gameId);
+
+                    const previousReservation =
+                        previousReservations.get(socket.playerColor);
+
+                    if (previousReservation?.socket === socket) {
+                        clearTimeout(previousReservation.timeout);
+                        previousReservations.delete(socket.playerColor);
+                    }
+                }
+
+                const roomReservations = getGameReservations(gameId);
+
+                let assignedColor = null;
+                let resumeToken = null;
+
+                // Try to restore an existing player reservation.
+                if (data.resumeToken) {
+                    for (const [color, reservation] of roomReservations) {
+                        if (reservation.token === data.resumeToken) {
+                            assignedColor = color;
+                            resumeToken = reservation.token;
+
+                            clearTimeout(reservation.timeout);
+                            reservation.timeout = null;
+                            reservation.socket = socket;
+
+                            break;
                         }
                     }
                 }
 
-                socket.playerColor = null;
+                // Otherwise allocate an available player slot.
+                if (!assignedColor) {
+                    if (!roomReservations.has("white")) {
+                        assignedColor = "white";
+                    } else if (!roomReservations.has("black")) {
+                        assignedColor = "black";
+                    }
+
+                    if (assignedColor) {
+                        resumeToken = crypto.randomUUID();
+
+                        roomReservations.set(assignedColor, {
+                            token: resumeToken,
+                            socket: socket,
+                            timeout: null,
+                        });
+                    }
+                }
 
                 if (!gameRooms.has(gameId)) {
                     gameRooms.set(gameId, new Set());
                 }
 
-                const room = gameRooms.get(gameId);
-
-                const occupiedColors = new Set(
-                    Array.from(room)
-                        .map(function (client) {
-                            return client.playerColor;
-                        })
-                        .filter(Boolean),
-                );
-
-                const requestedColor =
-                    data.color === "white" || data.color === "black"
-                        ? data.color
-                        : null;
-
-                let assignedColor = null;
-
-                if (requestedColor && !occupiedColors.has(requestedColor)) {
-                    assignedColor = requestedColor;
-                } else if (!occupiedColors.has("white")) {
-                    assignedColor = "white";
-                } else if (!occupiedColors.has("black")) {
-                    assignedColor = "black";
-                }
-
-                socket.playerColor = assignedColor;
-                room.add(socket);
                 socket.gameId = gameId;
+                socket.playerColor = assignedColor;
+                socket.resumeToken = resumeToken;
+
+                const room = gameRooms.get(gameId);
+                room.add(socket);
 
                 socket.send(JSON.stringify({
                     type: "joined",
                     gameId: gameId,
-                    playerColor: socket.playerColor,
+                    playerColor: assignedColor,
+                    resumeToken: resumeToken,
                     game: game,
                 }));
+
+                // Notify the other connected players.
+                room.forEach(function (client) {
+                    if (client !== socket && client.readyState === WebSocket.OPEN) {
+                        client.send(JSON.stringify({
+                            type: "player_reconnected",
+                            playerColor: assignedColor,
+                        }));
+                    }
+                });
 
                 return;
             }
@@ -279,16 +325,54 @@ function initializeWebSocket(server) {
         socket.on("close", function () {
             console.log("WebSocket client disconnected:", clientId);
 
-            if (socket.gameId !== null) {
-                const room = gameRooms.get(socket.gameId);
+            if (socket.gameId === null) {
+                return;
+            }
 
-                if (room) {
-                    room.delete(socket);
+            const room = gameRooms.get(socket.gameId);
 
-                    if (room.size === 0) {
-                        gameRooms.delete(socket.gameId);
-                    }
+            if (room) {
+                room.delete(socket);
+            }
+
+            if (!socket.playerColor) {
+                return;
+            }
+
+            const reservations = getGameReservations(socket.gameId);
+            const reservation = reservations.get(socket.playerColor);
+
+            if (!reservation || reservation.socket !== socket) {
+                return;
+            }
+
+            console.log(
+                socket.playerColor,
+                "reserved for reconnection for 60 seconds",
+            );
+
+            reservation.socket = null;
+
+            reservation.timeout = setTimeout(function () {
+                const currentReservation =
+                    reservations.get(socket.playerColor);
+
+                if (
+                    currentReservation &&
+                    currentReservation.token === socket.resumeToken &&
+                    currentReservation.socket === null
+                ) {
+                    reservations.delete(socket.playerColor);
+
+                    console.log(
+                        socket.playerColor,
+                        "reconnection period expired",
+                    );
                 }
+            }, RECONNECT_TIMEOUT);
+
+            if (reservations.size === 0) {
+                playerReservations.delete(socket.gameId);
             }
         });
     });

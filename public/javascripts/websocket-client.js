@@ -1,3 +1,4 @@
+
 const socket = new WebSocket("ws://localhost:3000");
 
 const connectionStatus = document.getElementById("connectionStatus");
@@ -36,9 +37,12 @@ socket.addEventListener("open", function () {
     const gameId =
         new URLSearchParams(window.location.search).get("gameId") || "1";
 
+    const resumeToken = sessionStorage.getItem("chess-resume-" + gameId);
+
     sendMessage({
         type: "join",
         gameId: gameId,
+        resumeToken: resumeToken,
     });
 });
 
@@ -52,13 +56,22 @@ socket.addEventListener("message", function (event) {
     }
 
     if (message.type === "joined") {
+        if (message.resumeToken) {
+            sessionStorage.setItem(
+                "chess-resume-" + message.gameId,
+                message.resumeToken,
+            );
+        }
+
         game = message.game;
         playerColor = message.playerColor;
+        selectedSquare = null;
 
         playerStatus.textContent = playerColor
             ? "You are playing as " + playerColor
             : "You are a spectator";
 
+        moveError.textContent = "";
         updateGameDisplay();
         return;
     }
@@ -83,7 +96,6 @@ socket.addEventListener("message", function (event) {
 
     if (message.type === "chat") {
         displayMessage(message);
-        return;
     }
 });
 
@@ -104,12 +116,44 @@ function sendMessage(data) {
     }
 }
 
-// Render the chessboard from the server's FEN position.
+// Read the piece at a given square from the current FEN.
+function getPieceAtSquare(square) {
+    if (!game) {
+        return null;
+    }
+
+    const file = "abcdefgh".indexOf(square[0]);
+    const rank = Number(square[1]);
+
+    if (file < 0 || rank < 1 || rank > 8) {
+        return null;
+    }
+
+    const rows = game.board.split(" ")[0].split("/");
+    const row = rows[8 - rank];
+
+    let currentFile = 0;
+
+    for (const character of row) {
+        if (/[1-8]/.test(character)) {
+            currentFile += Number(character);
+        } else {
+            if (currentFile === file) {
+                return character;
+            }
+
+            currentFile++;
+        }
+    }
+
+    return null;
+}
+
+// Render all 64 squares using the server's FEN.
 function renderChessboard(fen) {
     chessboard.innerHTML = "";
 
-    const placement = fen.split(" ")[0];
-    const rows = placement.split("/");
+    const rows = fen.split(" ")[0].split("/");
 
     chessboard.style.display = "grid";
     chessboard.style.gridTemplateColumns = "repeat(8, 1fr)";
@@ -178,28 +222,9 @@ function handleSquareClick(square) {
         return;
     }
 
-    const files = "abcdefgh";
-    const rank = Number(square[1]);
-    const file = files.indexOf(square[0]);
+    const piece = getPieceAtSquare(square);
 
-    const fenRows = game.board.split(" ")[0].split("/");
-    const row = fenRows[8 - rank];
-
-    let position = 0;
-    let piece = null;
-
-    for (const character of row) {
-        if (/[1-8]/.test(character)) {
-            position += Number(character);
-        } else {
-            if (position === file) {
-                piece = character;
-                break;
-            }
-            position++;
-        }
-    }
-
+    // Select a piece.
     if (selectedSquare === null) {
         if (!piece) {
             return;
@@ -216,15 +241,34 @@ function handleSquareClick(square) {
         }
 
         selectedSquare = square;
+        moveError.textContent = "";
         renderChessboard(game.board);
         return;
     }
 
+    // Deselect the currently selected piece.
     if (selectedSquare === square) {
         selectedSquare = null;
         renderChessboard(game.board);
         return;
     }
+
+    // Allow selecting another one of your own pieces.
+    if (piece) {
+        const isOwnPiece =
+            playerColor === "white"
+                ? piece === piece.toUpperCase()
+                : piece === piece.toLowerCase();
+
+        if (isOwnPiece) {
+            selectedSquare = square;
+            moveError.textContent = "";
+            renderChessboard(game.board);
+            return;
+        }
+    }
+
+    const movingPiece = getPieceAtSquare(selectedSquare);
 
     const move = {
         type: "move",
@@ -232,20 +276,29 @@ function handleSquareClick(square) {
         to: square,
     };
 
-    if (
+    // Pawn promotion only.
+    const isWhitePromotion =
+        movingPiece === "P" &&
+        playerColor === "white" &&
         selectedSquare[1] === "7" &&
-        square[1] === "8" &&
-        playerColor === "white" ||
+        square[1] === "8";
+
+    const isBlackPromotion =
+        movingPiece === "p" &&
+        playerColor === "black" &&
         selectedSquare[1] === "2" &&
-        square[1] === "1" &&
-        playerColor === "black"
-    ) {
+        square[1] === "1";
+
+    if (isWhitePromotion || isBlackPromotion) {
         const promotion = prompt(
             "Promote to queen, rook, bishop or knight? (q/r/b/n)",
             "q",
         );
 
-        if (!promotion || !["q", "r", "b", "n"].includes(promotion.toLowerCase())) {
+        if (
+            !promotion ||
+            !["q", "r", "b", "n"].includes(promotion.toLowerCase())
+        ) {
             selectedSquare = null;
             renderChessboard(game.board);
             return;
@@ -257,6 +310,7 @@ function handleSquareClick(square) {
     sendMessage(move);
 
     selectedSquare = null;
+    moveError.textContent = "";
     renderChessboard(game.board);
 }
 
@@ -286,6 +340,7 @@ function updateGameDisplay() {
     });
 }
 
+// Send chat messages.
 sendButton.addEventListener("click", function () {
     const message = messageInput.value.trim();
 
@@ -301,6 +356,7 @@ sendButton.addEventListener("click", function () {
     messageInput.value = "";
 });
 
+// Display received chat messages.
 function displayMessage(data) {
     const item = document.createElement("li");
 
