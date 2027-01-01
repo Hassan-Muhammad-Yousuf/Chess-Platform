@@ -11,7 +11,7 @@ socket.addEventListener("open", function () {
 
     sendMessage({
         type: "join",
-        gameId: 12,
+        gameId: new URLSearchParams(window.location.search).get("gameId") || "12",
     });
 });
 
