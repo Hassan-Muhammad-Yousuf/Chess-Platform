@@ -9,6 +9,27 @@ function initializeWebSocket(server) {
     let clientCounter = 0;
     const gameRooms = new Map();
 
+    const gameMoveQueues = new Map();
+
+    function enqueueGameMove(gameId, moveHandler) {
+        const previousMove =
+            gameMoveQueues.get(gameId) || Promise.resolve();
+
+        const currentMove = previousMove.then(function () {
+            return new Promise(function (resolve) {
+                moveHandler(resolve);
+            });
+        });
+
+        gameMoveQueues.set(gameId, currentMove);
+
+        currentMove.then(function () {
+            if (gameMoveQueues.get(gameId) === currentMove) {
+                gameMoveQueues.delete(gameId);
+            }
+        });
+    }
+
     wss.on("connection", function (socket) {
         clientCounter++;
         const clientId = clientCounter;
@@ -132,116 +153,120 @@ function initializeWebSocket(server) {
             }
 
             if (data.type === "move") {
-                const room = gameRooms.get(socket.gameId);
-                const game = gameService.getGameById(socket.gameId);
+                const gameId = socket.gameId;
 
-                if (!room || !game) {
-                    socket.send(JSON.stringify({
-                        type: "error",
-                        message: "Join an existing game before making a move.",
-                    }));
-                    return;
-                }
+                enqueueGameMove(gameId, function (done) {
+                    const room = gameRooms.get(gameId);
+                    const game = gameService.getGameById(gameId);
 
-                if (!socket.playerColor) {
-                    socket.send(JSON.stringify({
-                        type: "error",
-                        message: "Spectators cannot make moves.",
-                    }));
-                    return;
-                }
-
-                if (socket.playerColor !== game.currentPlayer) {
-                    socket.send(JSON.stringify({
-                        type: "error",
-                        message: "It is " + game.currentPlayer + "'s turn.",
-                    }));
-                    return;
-                }
-
-                if (!data.from || !data.to) {
-                    socket.send(JSON.stringify({
-                        type: "error",
-                        message: "Starting and destination squares are required.",
-                    }));
-                    return;
-                }
-
-                if (game.status === "checkmate" || game.status === "stalemate" || game.status === "draw") {
-                    socket.send(JSON.stringify({
-                        type: "error",
-                        message: "This game has already ended.",
-                    }));
-                    return;
-                }
-
-                chessClient.ValidateMove({
-                    from: data.from,
-                    to: data.to,
-                    board: game.board,
-                    promotion: data.promotion || "",
-                }, function (error, response) {
-                    if (error) {
+                    if (!room || !game) {
                         socket.send(JSON.stringify({
                             type: "error",
-                            message: "Chess engine is unavailable or the request is invalid.",
+                            message: "Join an existing game before making a move.",
                         }));
+                        done();
                         return;
                     }
 
-                    if (!response.valid) {
+                    if (!socket.playerColor) {
                         socket.send(JSON.stringify({
                             type: "error",
-                            message: response.error || "Illegal chess move.",
+                            message: "Spectators cannot make moves.",
                         }));
+                        done();
                         return;
                     }
 
-                    const movingPlayer = game.currentPlayer;
+                    if (socket.playerColor !== game.currentPlayer) {
+                        socket.send(JSON.stringify({
+                            type: "error",
+                            message: "It is " + game.currentPlayer + "'s turn.",
+                        }));
+                        done();
+                        return;
+                    }
 
-                    game.board = response.resultingBoard;
-                    game.currentPlayer = movingPlayer === "white" ? "black" : "white";
-                    game.status = response.gameStatus;
-                    game.moveHistory.push({
-                        from: data.from.toUpperCase(),
-                        to: data.to.toUpperCase(),
-                        promotion: data.promotion || null,
-                        player: movingPlayer,
-                    });
+                    if (!data.from || !data.to) {
+                        socket.send(JSON.stringify({
+                            type: "error",
+                            message: "Starting and destination squares are required.",
+                        }));
+                        done();
+                        return;
+                    }
 
-                    room.forEach(function (client) {
-                        if (client.readyState === WebSocket.OPEN) {
-                            client.send(JSON.stringify({
-                                type: "move",
-                                gameId: socket.gameId,
-                                from: data.from.toUpperCase(),
-                                to: data.to.toUpperCase(),
-                                promotion: data.promotion || null,
-                                board: game.board,
-                                currentPlayer: game.currentPlayer,
-                                status: game.status,
-                                moveHistory: game.moveHistory,
+                    if (
+                        game.status === "checkmate" ||
+                        game.status === "stalemate" ||
+                        game.status === "draw"
+                    ) {
+                        socket.send(JSON.stringify({
+                            type: "error",
+                            message: "This game has already ended.",
+                        }));
+                        done();
+                        return;
+                    }
+
+                    chessClient.ValidateMove({
+                        from: data.from,
+                        to: data.to,
+                        board: game.board,
+                        promotion: data.promotion || "",
+                    }, function (error, response) {
+                        if (error) {
+                            socket.send(JSON.stringify({
+                                type: "error",
+                                message: "Chess engine is unavailable or the request is invalid.",
                             }));
+                            done();
+                            return;
                         }
+
+                        if (!response.valid) {
+                            socket.send(JSON.stringify({
+                                type: "error",
+                                message: response.error || "Illegal chess move.",
+                            }));
+                            done();
+                            return;
+                        }
+
+                        const movingPlayer = game.currentPlayer;
+
+                        game.board = response.resultingBoard;
+                        game.currentPlayer =
+                            movingPlayer === "white" ? "black" : "white";
+
+                        game.status = response.gameStatus;
+
+                        game.moveHistory.push({
+                            from: data.from.toUpperCase(),
+                            to: data.to.toUpperCase(),
+                            promotion: data.promotion || null,
+                            player: movingPlayer,
+                        });
+
+                        room.forEach(function (client) {
+                            if (client.readyState === WebSocket.OPEN) {
+                                client.send(JSON.stringify({
+                                    type: "move",
+                                    gameId: gameId,
+                                    from: data.from.toUpperCase(),
+                                    to: data.to.toUpperCase(),
+                                    promotion: data.promotion || null,
+                                    board: game.board,
+                                    currentPlayer: game.currentPlayer,
+                                    status: game.status,
+                                    moveHistory: game.moveHistory,
+                                }));
+                            }
+                        });
+
+                        done();
                     });
                 });
 
-                return;
-            }
-
-            if (!socket.playerColor) {
-                socket.send(JSON.stringify({
-                    type: "error",
-                    message: "Spectators cannot make moves.",
-                }));
-                return;
-            }
-
-            if (socket.playerColor !== game.currentPlayer) {
-                socket.send(JSON.stringify({
-                    type: "error",
-                    message: "It is " + game.currentPlayer + "'s turn.",
-                }));
                 return;
             }
 
