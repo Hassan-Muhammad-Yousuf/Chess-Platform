@@ -52,6 +52,14 @@
 </template>
 
 <chess-clock time="600"></chess-clock>
+<script>
+    const clock = document.querySelector("chess-clock");
+
+    clock.addEventListener("timesup", function(event){
+        console.log("Game over!");
+        console.log("Time expired for: ", event.detail.player)
+    })
+</script>
 <script src="/javascripts/chess-clock.js"></script>
 
 <script src="/javascripts/websocket-client.js"></script>

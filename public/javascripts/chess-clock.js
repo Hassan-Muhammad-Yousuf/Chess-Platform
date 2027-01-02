@@ -48,6 +48,18 @@ class ChessClock extends HTMLElement {
             black.textContent = "Black: " + formattedTime;
         }
     }
+
+    dispatchTimeUp(player){
+        this.dispatchEvent(
+            new CustomEvent("timesup", {
+                detail: {
+                    player: player,
+                },
+                bubbles: true,
+                composed: true
+            })
+        )
+    }
 }
 
 customElements.define("chess-clock", ChessClock);
