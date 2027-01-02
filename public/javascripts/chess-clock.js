@@ -3,21 +3,43 @@ class ChessClock extends HTMLElement {
         super();
 
         this.attachShadow({ mode: "open" });
+    }
 
-        console.log("ChessClock element created");
+    static get observedAttributes() {
+        return ["time"];
     }
 
     connectedCallback() {
-        console.log("ChessClock added to the document");
-
         const template = document.getElementById("clock-template");
         const clone = template.content.cloneNode(true);
 
         this.shadowRoot.appendChild(clone);
+
+        this.updateDisplay(this.getAttribute("time"));
     }
 
-    disconnectedCallback() {
-        console.log("ChessClock removed from the document");
+    attributeChangedCallback(name, oldValue, newValue) {
+        if (name === "time" && oldValue !== newValue) {
+            this.updateDisplay(newValue);
+        }
+    }
+
+    updateDisplay(seconds) {
+        const minutes = Math.floor(Number(seconds) / 60);
+        const remainingSeconds = Number(seconds) % 60;
+
+        const formattedTime =
+            String(minutes).padStart(2, "0") +
+            ":" +
+            String(remainingSeconds).padStart(2, "0");
+
+        const white = this.shadowRoot.querySelector("#whiteTime");
+        const black = this.shadowRoot.querySelector("#blackTime");
+
+        if (white && black) {
+            white.textContent = "White: " + formattedTime;
+            black.textContent = "Black: " + formattedTime;
+        }
     }
 }
 
