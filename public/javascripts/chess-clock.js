@@ -7,6 +7,7 @@ class ChessClock extends HTMLElement {
         this.blackTime = 600;
         this.activePlayer = "white";
         this.timer = null;
+        this.lastTick = null;
     }
 
     static get observedAttributes() {
@@ -43,6 +44,11 @@ class ChessClock extends HTMLElement {
             .addEventListener("click", () => this.switchPlayer());
 
         this.updateDisplay(this.getAttribute("time"));
+    }
+
+    disconnectedCallback() {
+        this.pauseClock();
+        console.log("ChessClock removed from the document");
     }
 
     attributeChangedCallback(name, oldValue, newValue) {
@@ -105,14 +111,21 @@ class ChessClock extends HTMLElement {
             return;
         }
 
+        this.lastTick = Date.now();
+
         this.timer = setInterval(() => {
             this.tick();
-        }, 1000);
+        }, 250);
     }
 
     pauseClock() {
-        clearInterval(this.timer);
-        this.timer = null;
+        if (this.timer !== null) {
+            this.tick();
+            clearInterval(this.timer);
+            this.timer = null;
+        }
+
+        this.lastTick = null;
     }
 
     resetClock() {
@@ -130,14 +143,30 @@ class ChessClock extends HTMLElement {
         this.activePlayer =
             this.activePlayer === "white" ? "black" : "white";
 
+        if (this.timer !== null) {
+            this.lastTick = Date.now();
+        }
+
         this.updateClockDisplay();
     }
 
     tick() {
+        const now = Date.now();
+
+        const elapsed = Math.floor(
+            (now - this.lastTick) / 1000
+        );
+
+        if (elapsed < 1) {
+            return;
+        }
+
+        this.lastTick += elapsed * 1000;
+
         if (this.activePlayer === "white") {
-            this.whiteTime--;
+            this.whiteTime = Math.max(0, this.whiteTime - elapsed);
         } else {
-            this.blackTime--;
+            this.blackTime = Math.max(0, this.blackTime - elapsed);
         }
 
         this.updateClockDisplay();
@@ -147,7 +176,7 @@ class ChessClock extends HTMLElement {
                 ? this.whiteTime
                 : this.blackTime;
 
-        if (remainingTime <= 0) {
+        if (remainingTime === 0) {
             this.pauseClock();
             this.dispatchTimeUp(this.activePlayer);
         }
