@@ -9,6 +9,13 @@ class ChessClock extends HTMLElement {
         return ["time"];
     }
 
+    get time(){
+        return Number(this.getAttribute("time"))
+    }
+    set time(value){
+        this.setAttribute("time", String(value))
+    }
+
     connectedCallback() {
         const template = document.getElementById("clock-template");
         const clone = template.content.cloneNode(true);
