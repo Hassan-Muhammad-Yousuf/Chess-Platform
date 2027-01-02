@@ -1,5 +1,6 @@
-const { DataTypes }= require("sequelize")
-const sequelize = require("../config/database")
+
+const { DataTypes } = require("sequelize");
+const sequelize = require("../config/database");
 
 const User = sequelize.define(
     "User",
@@ -14,12 +15,26 @@ const User = sequelize.define(
             type: DataTypes.STRING,
             allowNull: false,
             unique: true,
-        }, 
+
+            // Setter: store usernames in lowercase
+            set(value) {
+                this.setDataValue("username", value.toLowerCase());
+            },
+        },
 
         email: {
             type: DataTypes.STRING,
             allowNull: false,
             unique: true,
+        },
+
+        // Getter: calculate full name (not stored in database)
+        fullName: {
+            type: DataTypes.VIRTUAL,
+
+            get() {
+                return this.username;
+            },
         },
     },
     {
