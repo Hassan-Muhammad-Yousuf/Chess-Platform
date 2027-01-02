@@ -10,7 +10,7 @@ const User = sequelize.define(
             autoIncrement: true,
         },
 
-        usernmae: {
+        username: {
             type: DataTypes.STRING,
             allowNull: false,
             unique: true,
