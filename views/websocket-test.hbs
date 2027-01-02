@@ -30,24 +30,35 @@
 
 <h2>Chess Clock</h2>
 <template id="clock-template">
-    <style>
+        <style>
         .clock {
             border: 2px solid #888;
             border-radius: 8px;
             padding: 15px;
-            width: 220px;
+            width: 240px;
             font-family: Arial, sans-serif;
         }
 
         .time {
-            font-size: 20px;
+            font-size: 24px;
             font-weight: bold;
+        }
+
+        button {
+            padding: 8px 12px;
+            margin: 4px;
+            cursor: pointer;
         }
     </style>
 
     <div class="clock">
         <p id="whiteTime" class="time">White: 10:00</p>
         <p id="blackTime" class="time">Black: 10:00</p>
+
+        <button id="startButton">Start</button>
+        <button id="pauseButton">Pause</button>
+        <button id="resetButton">Reset</button>
+        <button id="switchButton">Switch Player</button>
     </div>
 </template>
 
